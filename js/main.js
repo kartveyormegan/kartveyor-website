@@ -11,9 +11,9 @@ const YOUTUBE_ID = "snI16qA0OWc";
 const LOCAL_VIDEO = "KartVeyor4226.mp4";
 
 // 3) Where demo requests go.
-//    FORM_ENDPOINT: a form service URL (e.g. https://formspree.io/f/xxxxxx).
+//    WEB3FORMS_KEY: free access key from web3forms.com (sends submissions to your inbox).
 //    If left "", the form opens the visitor's email app addressed to CONTACT_EMAIL.
-const FORM_ENDPOINT = "";
+const WEB3FORMS_KEY = "8f6d7bef-366e-4214-b0b9-06be239c398b";
 const CONTACT_EMAIL = "megan@kartveyor.com";
 
 /* ============================================================ */
@@ -56,12 +56,37 @@ if (form) {
     const card = form.closest(".form-card");
     const btn = form.querySelector("button[type=submit]");
 
-    if (FORM_ENDPOINT) {
+    const crops = data.getAll("crops").join(", ") || "—";
+
+    if (WEB3FORMS_KEY) {
+      if (data.get("botcheck")) return; // spam bot filled the hidden field
       btn.disabled = true;
       btn.textContent = "Sending…";
+      const payload = {
+        access_key: WEB3FORMS_KEY,
+        subject: `KartVeyor website: ${data.get("interest")} from ${data.get("name")}`,
+        from_name: "KartVeyor Website",
+        replyto: data.get("email"),
+        "Name": data.get("name"),
+        "Farm / company": data.get("company") || "—",
+        "Email": data.get("email"),
+        "Phone": data.get("phone") || "—",
+        "City / state": data.get("location") || "—",
+        "I am a": data.get("role") || "—",
+        "Acres": data.get("acres") || "—",
+        "Harvester & tractor": data.get("equipment") || "—",
+        "Crops": crops,
+        "Interested in": data.get("interest"),
+        "Message": data.get("message") || "—",
+      };
       try {
-        const res = await fetch(FORM_ENDPOINT, { method: "POST", body: data, headers: { Accept: "application/json" } });
-        if (!res.ok) throw new Error(res.status);
+        const res = await fetch("https://api.web3forms.com/submit", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const json = await res.json();
+        if (!json.success) throw new Error(json.message);
         card.classList.add("sent");
       } catch {
         btn.disabled = false;
@@ -71,8 +96,7 @@ if (form) {
       return;
     }
 
-    // No form service yet: hand off to the visitor's email app
-    const crops = data.getAll("crops").join(", ") || "—";
+    // No form service: hand off to the visitor's email app
     const lines = [
       `Name: ${data.get("name")}`,
       `Farm / company: ${data.get("company") || "—"}`,
