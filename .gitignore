@@ -1,0 +1,12 @@
+# Only the website itself is tracked. Source material (deck, raw photos,
+# logos, videos) stays local.
+/*
+!/.gitignore
+!/README.md
+!/index.html
+!/product.html
+!/story.html
+!/demo.html
+!/css/
+!/js/
+!/assets/
